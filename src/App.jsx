@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Search, CalendarDays, ChevronDown, ArrowUpRight, ArrowRight,
   Heart, ShoppingBag, Menu, X, Camera, Video, Aperture,
   Lightbulb, Mic, Monitor, SlidersHorizontal, Plus, Check,
-  Package, MapPin, Sparkles
+  Package, MapPin, Sparkles, UserRound, BriefcaseBusiness
 } from 'lucide-react'
 import './App.css'
 
@@ -20,60 +21,69 @@ const products = [
   {
     id: 1, name: 'Sony FX3 Cinema Line', category: 'Камеры',
     price: 4500, tag: 'Популярное',
-    image: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=900&q=85'
+    image: '/images/products/sony-fx3-1.png'
   },
   {
     id: 2, name: 'Объектив Sony FE 24–70mm', category: 'Объективы',
     price: 1800, tag: 'Выбор операторов',
-    image: 'https://images.unsplash.com/photo-1617005082133-548c4dd27f35?w=900&q=85'
+    image: '/images/products/lens24-70.jpg'
   },
   {
     id: 3, name: 'Кинокамера Blackmagic 6K', category: 'Камеры',
     price: 3500, tag: 'Новинка',
-    image: 'https://images.unsplash.com/photo-1502920917128-1aa500764cbd?w=900&q=85'
+    image: '/images/products/bmckk6k.jpg'
   },
   {
-    id: 4, name: 'Профессиональный свет Aputure', category: 'Свет',
+    id: 4, name: 'Aputure LS 600X pro 2700-6500K V-mount', category: 'Свет',
     price: 2200, tag: 'Для съёмок',
-    image: 'https://images.unsplash.com/photo-灯?w=900&q=85'
+    image: '/images/products/apature1.jpg'
   },
   {
-    id: 5, name: 'Стабилизатор DJI RS 3 Pro', category: 'Стабилизаторы',
+    id: 5, name: 'DJI RS 4 Mini', category: 'Стабилизаторы',
     price: 1600, tag: 'Популярное',
-    image: 'https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=900&q=85'
+    image: '/images/products/stabdji.png'
   },
   {
-    id: 6, name: 'Рекордер Zoom H6', category: 'Звук',
+    id: 6, name: 'Аудиорекордер Zoom H5 Studio', category: 'Звук',
     price: 900, tag: 'Компактный',
-    image: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=900&q=85'
+    image: '/images/products/recorder1.jpg'
   },
   {
-    id: 7, name: 'Монитор Feelworld 7”', category: 'Мониторы',
+    id: 7, name: 'Монитор для видеосъемки Portkeys HD7T 7" 1000nit 1280×800”', category: 'Мониторы',
     price: 700, tag: 'Для оператора',
-    image: 'https://images.unsplash.com/photo-1492619375914-88005aa9e8fb?w=900&q=85'
+    image: '/images/products/monic1.png'
   },
   {
-    id: 8, name: 'Объектив Sigma Art 35mm', category: 'Объективы',
+    id: 8, name: 'Объектив Viltrox AF 35 мм F1.2 LAB FE для Sony E-mount Full Frame', category: 'Объективы',
     price: 1400, tag: 'Выбор операторов',
-    image: 'https://images.unsplash.com/photo-1512790182412-b19e6d62bc39?w=900&q=85'
+    image: '/images/products/viltrox1.jpeg'
   },
 ]
 
 function App() {
+  const navigate = useNavigate()
   const [activeCategory, setActiveCategory] = useState('Все')
   const [search, setSearch] = useState('')
   const [favorites, setFavorites] = useState([])
   const [cart, setCart] = useState([])
   const [showFavorites, setShowFavorites] = useState(false)
   const [showCart, setShowCart] = useState(false)
+  const [showLogin, setShowLogin] = useState(false)
   const [mobileMenu, setMobileMenu] = useState(false)
+  const [sortOrder, setSortOrder] = useState('default')
+  const [maxPrice, setMaxPrice] = useState(10000)
 
   const visibleProducts = useMemo(() => products.filter(product => {
     const matchesCategory = activeCategory === 'Все' || product.category === activeCategory
     const matchesSearch = product.name.toLowerCase().includes(search.toLowerCase())
     const matchesFavorites = !showFavorites || favorites.includes(product.id)
-    return matchesCategory && matchesSearch && matchesFavorites
-  }), [activeCategory, search, showFavorites, favorites])
+    const matchesPrice = product.price <= maxPrice
+    return matchesCategory && matchesSearch && matchesFavorites && matchesPrice
+  }).sort((a, b) => {
+    if (sortOrder === 'cheap') return a.price - b.price
+    if (sortOrder === 'expensive') return b.price - a.price
+    return 0
+  }), [activeCategory, search, showFavorites, favorites, maxPrice, sortOrder])
 
   const toggleFavorite = (id) => {
     setFavorites(current => current.includes(id)
@@ -112,6 +122,9 @@ function App() {
         </nav>
 
         <div className="header-actions">
+          <button className="login-button" onClick={() => setShowLogin(true)}>
+            Войти <UserRound size={16} />
+          </button>
           <button className="icon-button" onClick={() => { setShowFavorites(!showFavorites); scrollToCatalog() }} aria-label="Избранное">
             <Heart size={19} />
             {favorites.length > 0 && <span className="count">{favorites.length}</span>}
@@ -125,6 +138,38 @@ function App() {
           </button>
         </div>
       </header>
+
+      {showLogin && (
+        <div className="login-overlay" onClick={() => setShowLogin(false)}>
+          <div className="login-modal" onClick={e => e.stopPropagation()}>
+            <button className="login-close" onClick={() => setShowLogin(false)}>×</button>
+            <div className="login-logo">R</div>
+            <span className="login-eyebrow">RENTAL KG ACCOUNT</span>
+            <h2>Добро пожаловать</h2>
+            <p>Выберите тип аккаунта для продолжения</p>
+
+            <button className="login-option" onClick={() => navigate('/account')}>
+              <span className="login-option-icon"><UserRound /></span>
+              <span>
+                <strong>Я пользователь</strong>
+                <small>Аренда техники и мои заказы</small>
+              </span>
+              <ArrowUpRight size={19} />
+            </button>
+
+            <button className="login-option" onClick={() => navigate('/owner')}>
+              <span className="login-option-icon"><BriefcaseBusiness /></span>
+              <span>
+                <strong>Я сотрудник / владелец</strong>
+                <small>Управление оборудованием и заявками</small>
+              </span>
+              <ArrowUpRight size={19} />
+            </button>
+
+            <div className="login-footer">Безопасное пространство RENTAL KG</div>
+          </div>
+        </div>
+      )}
 
       <main>
         <section className="hero">
@@ -238,13 +283,38 @@ function App() {
             ))}
           </div>
 
+          <div className="advanced-filters">
+            <label className="price-filter">
+              <span>Цена до: <strong>{maxPrice.toLocaleString('ru-RU')} сом / день</strong></span>
+              <input type="range" min="500" max="10000" step="500" value={maxPrice} onChange={e => setMaxPrice(Number(e.target.value))} />
+            </label>
+            <label className="sort-filter">
+              <span>Сортировка</span>
+              <select value={sortOrder} onChange={e => setSortOrder(e.target.value)}>
+                <option value="default">По умолчанию</option>
+                <option value="cheap">Сначала дешевле</option>
+                <option value="expensive">Сначала дороже</option>
+              </select>
+            </label>
+            <span className="results-count">Найдено: {visibleProducts.length}</span>
+          </div>
+
           <div className="product-grid">
             {visibleProducts.map(product => (
-              <article className="product-card" key={product.id}>
+              <article
+                className="product-card"
+                key={product.id}
+                onClick={() => navigate(`/product/${product.id}`)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') navigate(`/product/${product.id}`)
+                }}
+                role="link"
+                tabIndex={0}
+              >
                 <div className="product-image">
                   <img src={product.image} alt={product.name} loading="lazy" />
                   <span className="product-tag">{product.tag}</span>
-                  <button className={`favorite-button ${favorites.includes(product.id) ? 'is-favorite' : ''}`} onClick={() => toggleFavorite(product.id)} aria-label="Добавить в избранное">
+                  <button className={`favorite-button ${favorites.includes(product.id) ? 'is-favorite' : ''}`} onClick={e => { e.stopPropagation(); toggleFavorite(product.id) }} aria-label="Добавить в избранное">
                     <Heart size={17} fill={favorites.includes(product.id) ? 'currentColor' : 'none'} />
                   </button>
                   <span className="product-index">№ 0{product.id}</span>
@@ -254,7 +324,7 @@ function App() {
                   <h3>{product.name}</h3>
                   <div className="product-bottom">
                     <div className="product-price"><strong>{product.price.toLocaleString('ru-RU')} сом</strong><span> / день</span></div>
-                    <button className={`add-button ${cart.includes(product.id) ? 'added' : ''}`} onClick={() => addToCart(product.id)}>
+                    <button className={`add-button ${cart.includes(product.id) ? 'added' : ''}`} onClick={e => { e.stopPropagation(); addToCart(product.id) }}>
                       {cart.includes(product.id) ? <><Check size={16} /> Добавлено</> : <><Plus size={16} /> В корзину</>}
                     </button>
                   </div>

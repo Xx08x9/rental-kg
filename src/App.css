@@ -230,3 +230,252 @@ button { cursor: pointer; }
   .footer > span { grid-column: auto; }
   .desktop-link { display: none; }
 }
+
+.advanced-filters {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin: 0 0 25px;
+  padding: 17px 20px;
+  border: 1px solid #fff;
+  border-radius: 18px;
+  background: rgba(255,255,255,.68);
+  backdrop-filter: blur(18px);
+}
+
+.price-filter {
+  flex: 1;
+  max-width: 320px;
+}
+
+.price-filter span,
+.sort-filter span {
+  display: block;
+  margin-bottom: 9px;
+  color: #929ba6;
+  font-size: 10px;
+}
+
+.price-filter strong {
+  color: #343e49;
+}
+
+.price-filter input {
+  width: 100%;
+  accent-color: #657f9a;
+  cursor: pointer;
+}
+
+.sort-filter select {
+  min-width: 165px;
+  padding: 9px 12px;
+  border: 1px solid #e5eaf0;
+  border-radius: 11px;
+  outline: none;
+  background: #f8f9fa;
+  color: #46515e;
+  font-size: 10px;
+}
+
+.results-count {
+  margin-left: auto;
+  color: #929ba6;
+  font-size: 10px;
+}
+
+@media (max-width: 650px) {
+  .advanced-filters {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .price-filter {
+    max-width: none;
+  }
+
+  .sort-filter select {
+    width: 100%;
+  }
+
+  .results-count {
+    margin-left: 0;
+  }
+}
+
+.product-card {
+  cursor: pointer;
+}
+
+.product-card:focus-visible {
+  outline: 2px solid #8299b8;
+  outline-offset: 4px;
+}
+
+/* LOGIN BUTTON */
+.login-button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 17px;
+  border: 1px solid rgba(30, 40, 55, 0.12);
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #202936;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: .25s ease;
+}
+
+.login-button:hover {
+  background: #202936;
+  color: white;
+}
+
+/* LOGIN MODAL */
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 22, 32, .48);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.login-modal {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  padding: 38px;
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 28px;
+  background: #f9fafc;
+  box-shadow: 0 30px 100px rgba(0,0,0,.2);
+  text-align: center;
+  animation: loginAppear .25s ease;
+}
+
+@keyframes loginAppear {
+  from { opacity: 0; transform: translateY(12px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.login-close {
+  position: absolute;
+  top: 17px;
+  right: 19px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: #edf0f4;
+  color: #354052;
+  font-size: 25px;
+  cursor: pointer;
+}
+
+.login-logo {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 17px;
+  border-radius: 15px;
+  background: #202936;
+  color: white;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.login-eyebrow {
+  color: #8995a5;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.login-modal h2 {
+  margin: 12px 0 8px;
+  color: #202936;
+  font-size: 27px;
+  letter-spacing: -1px;
+}
+
+.login-modal > p {
+  margin: 0 0 27px;
+  color: #8993a1;
+  font-size: 13px;
+}
+
+.login-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid #e6eaf0;
+  border-radius: 17px;
+  background: white;
+  color: #263244;
+  text-align: left;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.login-option:hover {
+  border-color: #9eafc5;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(30,45,65,.07);
+}
+
+.login-option-icon {
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #eef2f7;
+}
+
+.login-option > span:nth-child(2) {
+  flex: 1;
+}
+
+.login-option strong,
+.login-option small {
+  display: block;
+}
+
+.login-option strong {
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+
+.login-option small {
+  color: #929ba8;
+  font-size: 11px;
+}
+
+.login-footer {
+  margin-top: 25px;
+  color: #a0a8b3;
+  font-size: 10px;
+}
+
+@media (max-width: 600px) {
+  .login-modal {
+    padding: 32px 20px;
+  }
+
+  .login-button {
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+}
