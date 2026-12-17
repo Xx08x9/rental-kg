@@ -1,63 +1,33 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Search, CalendarDays, ChevronDown, ArrowUpRight, ArrowRight,
-  Heart, ShoppingBag, Menu, X, Camera, Video, Aperture,
-  Lightbulb, Mic, Monitor, SlidersHorizontal, Plus, Check,
-  Package, MapPin, Sparkles, UserRound, BriefcaseBusiness
+  Search, CalendarDays, ArrowUpRight, ArrowRight, Heart, ShoppingBag,
+  Menu, X, Camera, Video, Aperture, Lightbulb, Mic, Monitor,
+  SlidersHorizontal, Plus, Check, Package, MapPin, UserRound,
+  BriefcaseBusiness, LayoutDashboard, Boxes, ClipboardList, ShieldCheck,
+  Clock3, Sparkles, ChevronRight, Filter, CircleHelp
 } from 'lucide-react'
 import './App.css'
+import AuthModal from './components/AuthModal'
 
 const categories = [
-  { name: 'Камеры', icon: Camera },
-  { name: 'Объективы', icon: Aperture },
-  { name: 'Свет', icon: Lightbulb },
-  { name: 'Стабилизаторы', icon: Video },
-  { name: 'Звук', icon: Mic },
-  { name: 'Мониторы', icon: Monitor },
+  { name: 'Камеры', icon: Camera, count: 12 },
+  { name: 'Объективы', icon: Aperture, count: 18 },
+  { name: 'Свет', icon: Lightbulb, count: 9 },
+  { name: 'Стабилизаторы', icon: Video, count: 7 },
+  { name: 'Звук', icon: Mic, count: 11 },
+  { name: 'Мониторы', icon: Monitor, count: 6 },
 ]
 
 const products = [
-  {
-    id: 1, name: 'Sony FX3 Cinema Line', category: 'Камеры',
-    price: 4500, tag: 'Популярное',
-    image: '/images/products/sony-fx3-1.png'
-  },
-  {
-    id: 2, name: 'Объектив Sony FE 24–70mm', category: 'Объективы',
-    price: 1800, tag: 'Выбор операторов',
-    image: '/images/products/lens24-70.jpg'
-  },
-  {
-    id: 3, name: 'Кинокамера Blackmagic 6K', category: 'Камеры',
-    price: 3500, tag: 'Новинка',
-    image: '/images/products/bmckk6k.jpg'
-  },
-  {
-    id: 4, name: 'Aputure LS 600X pro 2700-6500K V-mount', category: 'Свет',
-    price: 2200, tag: 'Для съёмок',
-    image: '/images/products/apature1.jpg'
-  },
-  {
-    id: 5, name: 'DJI RS 4 Mini', category: 'Стабилизаторы',
-    price: 1600, tag: 'Популярное',
-    image: '/images/products/stabdji.png'
-  },
-  {
-    id: 6, name: 'Аудиорекордер Zoom H5 Studio', category: 'Звук',
-    price: 900, tag: 'Компактный',
-    image: '/images/products/recorder1.jpg'
-  },
-  {
-    id: 7, name: 'Монитор для видеосъемки Portkeys HD7T 7" 1000nit 1280×800”', category: 'Мониторы',
-    price: 700, tag: 'Для оператора',
-    image: '/images/products/monic1.png'
-  },
-  {
-    id: 8, name: 'Объектив Viltrox AF 35 мм F1.2 LAB FE для Sony E-mount Full Frame', category: 'Объективы',
-    price: 1400, tag: 'Выбор операторов',
-    image: '/images/products/viltrox1.jpeg'
-  },
+  { id: 1, name: 'Sony FX3 Cinema Line', category: 'Камеры', price: 4500, tag: 'Популярное', image: '/images/products/sony-fx3-1.png', status: 'Доступна сегодня', spec: 'Full Frame · 4K 120fps' },
+  { id: 2, name: 'Sony FE 24–70mm f/2.8 GM', category: 'Объективы', price: 1800, tag: 'Выбор операторов', image: '/images/products/lens24-70.jpg', status: 'Доступен сегодня', spec: 'E-mount · G Master' },
+  { id: 3, name: 'Blackmagic Cinema Camera 6K', category: 'Камеры', price: 3500, tag: 'Новинка', image: '/images/products/bmckk6k.jpg', status: 'Доступна завтра', spec: '6K · Full Frame' },
+  { id: 4, name: 'Aputure LS 600X Pro', category: 'Свет', price: 2200, tag: 'Для съёмок', image: '/images/products/apature1.jpg', status: 'Доступен сегодня', spec: 'Bi-Color · 600W' },
+  { id: 5, name: 'DJI RS 4 Mini', category: 'Стабилизаторы', price: 1600, tag: 'Популярное', image: '/images/products/stabdji.png', status: 'Доступен сегодня', spec: '3-axis · стабилизация' },
+  { id: 6, name: 'Zoom H5 Studio', category: 'Звук', price: 900, tag: 'Компактный', image: '/images/products/recorder1.jpg', status: 'Доступен сегодня', spec: '4 дорожки · XLR' },
+  { id: 7, name: 'Portkeys HD7T 7″', category: 'Мониторы', price: 700, tag: 'Для оператора', image: '/images/products/monic1.png', status: 'Доступен завтра', spec: '7″ · 1000 nit' },
+  { id: 8, name: 'Viltrox AF 35mm F1.2 LAB', category: 'Объективы', price: 1400, tag: 'Выбор операторов', image: '/images/products/viltrox1.jpeg', status: 'Доступен сегодня', spec: 'Sony E · Full Frame' },
 ]
 
 function App() {
@@ -72,322 +42,195 @@ function App() {
   const [mobileMenu, setMobileMenu] = useState(false)
   const [sortOrder, setSortOrder] = useState('default')
   const [maxPrice, setMaxPrice] = useState(10000)
+  const [rentalDate, setRentalDate] = useState('')
 
   const visibleProducts = useMemo(() => products.filter(product => {
     const matchesCategory = activeCategory === 'Все' || product.category === activeCategory
     const matchesSearch = product.name.toLowerCase().includes(search.toLowerCase())
     const matchesFavorites = !showFavorites || favorites.includes(product.id)
-    const matchesPrice = product.price <= maxPrice
-    return matchesCategory && matchesSearch && matchesFavorites && matchesPrice
+    return matchesCategory && matchesSearch && matchesFavorites && product.price <= maxPrice
   }).sort((a, b) => {
     if (sortOrder === 'cheap') return a.price - b.price
     if (sortOrder === 'expensive') return b.price - a.price
     return 0
   }), [activeCategory, search, showFavorites, favorites, maxPrice, sortOrder])
 
+  const scrollToCatalog = () => {
+    document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })
+    setMobileMenu(false)
+  }
+
   const toggleFavorite = (id) => {
-    setFavorites(current => current.includes(id)
-      ? current.filter(item => item !== id)
-      : [...current, id])
+    setFavorites(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id])
   }
 
   const addToCart = (id) => {
     setCart(current => current.includes(id) ? current : [...current, id])
   }
 
-  const scrollToCatalog = () => {
-    document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })
-    setMobileMenu(false)
-  }
+  const cartTotal = products.filter(p => cart.includes(p.id)).reduce((sum, p) => sum + p.price, 0)
 
   return (
-    <div className="site-shell">
-      <div className="announcement">
-        <span className="announcement-dot" />
-        Пространство для вашей следующей большой съёмки
-        <span className="announcement-location"><MapPin size={12} /> Бишкек, Кыргызстан</span>
+    <div className="platform-shell">
+      <div className="topline">
+        <div className="topline-left"><span className="live-dot" /> ПЛАТФОРМА АРЕНДЫ КИНООБОРУДОВАНИЯ</div>
+        <div className="topline-right"><MapPin size={13} /> Бишкек, Кыргызстан <span className="topline-divider" /> Поддержка <CircleHelp size={13} /></div>
       </div>
 
-      <header className="header">
-        <a className="brand" href="#">
-          <span className="brand-symbol">R</span>
-          <span className="brand-name">RENTAL<span>KG</span></span>
+      <header className="platform-header">
+        <a className="platform-brand" href="#">
+          <span className="brand-mark">R</span>
+          <span>RENTAL<span className="brand-muted">KG</span><small>EQUIPMENT PLATFORM</small></span>
         </a>
 
-        <nav className={mobileMenu ? 'nav nav-open' : 'nav'}>
-          <a href="#catalog" onClick={e => { e.preventDefault(); scrollToCatalog() }}>Каталог</a>
-          <a href="#categories">Категории</a>
-          <a href="#sets">Комплекты</a>
-          <a href="#owners">Для владельцев</a>
+        <nav className={mobileMenu ? 'platform-nav nav-visible' : 'platform-nav'}>
+          <a className="nav-active" href="#overview" onClick={() => setMobileMenu(false)}><LayoutDashboard size={15} /> Обзор</a>
+          <a href="#catalog" onClick={() => { setMobileMenu(false); scrollToCatalog() }}><Boxes size={15} /> Каталог</a>
+          <a href="#how-it-works" onClick={() => setMobileMenu(false)}><ClipboardList size={15} /> Как это работает</a>
+          <a href="#owners" onClick={() => setMobileMenu(false)}><BriefcaseBusiness size={15} /> Партнёрам</a>
         </nav>
 
-        <div className="header-actions">
-          <button className="login-button" onClick={() => setShowLogin(true)}>
-            Войти <UserRound size={16} />
+        <div className="header-tools">
+          <button className="header-icon" onClick={() => { setShowFavorites(!showFavorites); scrollToCatalog() }} aria-label="Избранное">
+            <Heart size={17} />{favorites.length > 0 && <span className="tiny-count">{favorites.length}</span>}
           </button>
-          <button className="icon-button" onClick={() => { setShowFavorites(!showFavorites); scrollToCatalog() }} aria-label="Избранное">
-            <Heart size={19} />
-            {favorites.length > 0 && <span className="count">{favorites.length}</span>}
+          <button className="header-icon cart-trigger" onClick={() => setShowCart(true)} aria-label="Заявка">
+            <ShoppingBag size={17} />{cart.length > 0 && <span className="tiny-count">{cart.length}</span>}
           </button>
-          <button className="icon-button cart-button" onClick={() => setShowCart(true)} aria-label="Корзина">
-            <ShoppingBag size={19} />
-            {cart.length > 0 && <span className="count">{cart.length}</span>}
-          </button>
-          <button className="mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Меню">
-            {mobileMenu ? <X /> : <Menu />}
-          </button>
+          <button className="header-login" onClick={() => setShowLogin(true)}>Войти <UserRound size={15} /></button>
+          <button className="mobile-menu-button" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Меню">{mobileMenu ? <X /> : <Menu />}</button>
         </div>
       </header>
 
-      {showLogin && (
-        <div className="login-overlay" onClick={() => setShowLogin(false)}>
-          <div className="login-modal" onClick={e => e.stopPropagation()}>
-            <button className="login-close" onClick={() => setShowLogin(false)}>×</button>
-            <div className="login-logo">R</div>
-            <span className="login-eyebrow">RENTAL KG ACCOUNT</span>
-            <h2>Добро пожаловать</h2>
-            <p>Выберите тип аккаунта для продолжения</p>
-
-            <button className="login-option" onClick={() => navigate('/account')}>
-              <span className="login-option-icon"><UserRound /></span>
-              <span>
-                <strong>Я пользователь</strong>
-                <small>Аренда техники и мои заказы</small>
-              </span>
-              <ArrowUpRight size={19} />
-            </button>
-
-            <button className="login-option" onClick={() => navigate('/owner')}>
-              <span className="login-option-icon"><BriefcaseBusiness /></span>
-              <span>
-                <strong>Я сотрудник / владелец</strong>
-                <small>Управление оборудованием и заявками</small>
-              </span>
-              <ArrowUpRight size={19} />
-            </button>
-
-            <div className="login-footer">Безопасное пространство RENTAL KG</div>
-          </div>
-        </div>
-      )}
-
       <main>
-        <section className="hero">
-          <div className="hero-copy">
-            <div className="eyebrow"><Sparkles size={14} /> RENTAL EQUIPMENT PLATFORM</div>
-            <h1>Твоя идея.<br /><span>Твоя съёмка.</span></h1>
-            <p className="hero-description">
-              Профессиональная кинотехника для историй, которые хочется рассказывать.
-              Найди оборудование для своего следующего проекта.
-            </p>
-            <div className="hero-actions">
-              <button className="button button-dark" onClick={scrollToCatalog}>
-                Смотреть каталог <ArrowUpRight size={17} />
-              </button>
-              <a className="text-link" href="#sets">Подобрать комплект <ArrowRight size={16} /></a>
+        <section className="dashboard-hero" id="overview">
+          <div className="hero-main">
+            <div className="hero-kicker"><Sparkles size={14} /> YOUR PRODUCTION WORKSPACE <span>01 / 04</span></div>
+            <h1>Всё для твоей<br /><em>следующей съёмки.</em></h1>
+            <p>Профессиональное оборудование, прозрачные условия аренды и удобное управление съёмочным комплектом — в одном пространстве.</p>
+            <div className="hero-buttons">
+              <button className="primary-action" onClick={scrollToCatalog}>Открыть каталог <ArrowUpRight size={17} /></button>
+              <a className="secondary-action" href="#how-it-works">Как это работает <ArrowRight size={16} /></a>
             </div>
-            <div className="hero-note">
-              <span className="avatar-stack"><i>O</i><i>R</i><i>K</i></span>
-              <span>Всё для съёмки — в одном месте</span>
-            </div>
+            <div className="hero-trust"><ShieldCheck size={16} /> Проверка оборудования перед каждой выдачей <span>·</span> Бишкек</div>
           </div>
 
-          <div className="hero-visual">
-            <div className="hero-glow" />
-            <div className="hero-image-wrap">
-              <img
-                src="https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=1400&q=90"
-                alt="Киносъёмка и профессиональная камера"
-              />
+          <div className="hero-side">
+            <div className="hero-image">
+              <img src="/images/products/backround.jpg" alt="Профессиональная киносъёмка" />
+              <div className="image-shade" />
+              <div className="image-label"><span className="live-dot" /> RENTAL KG / PRO GEAR</div>
+              <div className="image-bottom"><span>BUILD YOUR KIT</span><strong>CREATE<br />WITHOUT LIMITS.</strong></div>
             </div>
-            <div className="floating-card floating-top">
-              <span className="floating-icon"><Camera size={17} /></span>
-              <span><strong>Pro equipment</strong><small>Для любого проекта</small></span>
-            </div>
-            <div className="floating-card floating-bottom">
-              <span className="status-dot" />
-              <span><strong>Бишкек</strong><small>Аренда рядом с тобой</small></span>
-            </div>
-            <div className="hero-caption">CREATE WITHOUT LIMITS — 01 / 04</div>
+            <div className="floating-stat stat-one"><span className="stat-icon"><Camera size={16} /></span><span><strong>Pro equipment</strong><small>Для любого проекта</small></span></div>
+            <div className="floating-stat stat-two"><span className="stat-icon green"><Check size={16} /></span><span><strong>Готово к аренде</strong><small>Проверенная техника</small></span></div>
           </div>
         </section>
 
-        <section className="search-section">
-          <div className="search-panel">
-            <div className="search-field">
-              <Search size={19} />
-              <div>
-                <label>Что ищем?</label>
-                <input value={search} onChange={e => { setSearch(e.target.value); setShowFavorites(false) }} placeholder="Камера, объектив, свет..." />
-              </div>
-            </div>
-            <div className="search-divider" />
-            <div className="search-field date-field">
-              <CalendarDays size={19} />
-              <div>
-                <label>Период аренды</label>
-                <input type="text" placeholder="Выберите даты" onFocus={e => e.target.type = 'date'} />
-              </div>
-            </div>
-            <button className="button button-dark search-submit" onClick={scrollToCatalog}>
-              Найти оборудование <ArrowUpRight size={17} />
-            </button>
-          </div>
-          <div className="search-caption"><SlidersHorizontal size={13} /> Подбор оборудования по категориям и параметрам</div>
+        <section className="quick-stats" aria-label="Преимущества платформы">
+          <div className="quick-stat"><span className="quick-stat-icon"><Boxes size={17} /></span><div><strong>Проф. оборудование</strong><small>Камеры, оптика, свет и звук</small></div></div>
+          <div className="quick-stat"><span className="quick-stat-icon"><CalendarDays size={17} /></span><div><strong>Гибкие даты</strong><small>Подбор периода аренды</small></div></div>
+          <div className="quick-stat"><span className="quick-stat-icon"><ShieldCheck size={17} /></span><div><strong>Прозрачная выдача</strong><small>Фиксация состояния техники</small></div></div>
+          <div className="quick-stat"><span className="quick-stat-icon"><Clock3 size={17} /></span><div><strong>Экономия времени</strong><small>Всё в одном рабочем месте</small></div></div>
         </section>
 
-        <section className="categories-section section" id="categories">
-          <div className="section-heading">
+        <section className="workspace-section" id="catalog">
+          <div className="workspace-heading">
             <div>
-              <div className="eyebrow">EXPLORE EQUIPMENT</div>
-              <h2>Найди своё <span>оборудование.</span></h2>
+              <div className="section-kicker">EQUIPMENT WORKSPACE / 01</div>
+              <h2>{showFavorites ? 'Сохранённое оборудование' : 'Подбери оборудование'}</h2>
+              <p>Выбирай технику под задачу и собирай комплект для своего проекта.</p>
             </div>
-            <p>Всё необходимое для создания<br />визуальных историй.</p>
-          </div>
-          <div className="category-grid">
-            {categories.map(({ name, icon: Icon }, index) => (
-              <button
-                className={`category-card ${activeCategory === name ? 'category-active' : ''}`}
-                key={name}
-                onClick={() => { setActiveCategory(activeCategory === name ? 'Все' : name); setShowFavorites(false); scrollToCatalog() }}
-              >
-                <span className="category-number">0{index + 1}</span>
-                <span className="category-icon"><Icon size={25} strokeWidth={1.5} /></span>
-                <span className="category-name">{name}</span>
-                <ArrowUpRight className="category-arrow" size={17} />
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="catalog-section section" id="catalog">
-          <div className="section-heading catalog-heading">
-            <div>
-              <div className="eyebrow">THE EQUIPMENT EDIT</div>
-              <h2>{showFavorites ? 'Избранное.' : 'Выбирай. Снимай. Создавай.'}</h2>
-              <p className="catalog-subtitle">{showFavorites ? 'Техника, которую ты сохранил.' : 'Проверенная техника для профессионального результата.'}</p>
-            </div>
-            <div className="catalog-controls">
-              <button className="filter-pill" onClick={() => { setActiveCategory('Все'); setShowFavorites(false) }}>
-                Все позиции <ChevronDown size={15} />
-              </button>
-              <a href="#catalog" className="text-link desktop-link">Весь каталог <ArrowUpRight size={16} /></a>
-            </div>
+            <div className="availability-badge"><span className="live-dot" /> Обновляемый каталог</div>
           </div>
 
-          <div className="filter-row">
-            {['Все', ...categories.map(c => c.name)].map(category => (
-              <button key={category} className={`filter-chip ${activeCategory === category ? 'filter-chip-active' : ''}`} onClick={() => { setActiveCategory(category); setShowFavorites(false) }}>
-                {category}
-              </button>
+          <div className="catalog-toolbar">
+            <div className="catalog-search"><Search size={18} /><input value={search} onChange={e => { setSearch(e.target.value); setShowFavorites(false) }} placeholder="Поиск по названию оборудования..." /></div>
+            <label className="date-control"><CalendarDays size={17} /><span>Дата аренды</span><input type="date" value={rentalDate} onChange={e => setRentalDate(e.target.value)} /></label>
+            <button className="filter-button" onClick={() => { setActiveCategory('Все'); setSearch(''); setMaxPrice(10000); setShowFavorites(false) }}><SlidersHorizontal size={16} /> Сбросить</button>
+          </div>
+
+          <div className="category-strip">
+            <button className={activeCategory === 'Все' ? 'category-tab selected' : 'category-tab'} onClick={() => { setActiveCategory('Все'); setShowFavorites(false) }}>Всё оборудование <span>{products.length}</span></button>
+            {categories.map(({ name, icon: Icon, count }) => (
+              <button key={name} className={activeCategory === name ? 'category-tab selected' : 'category-tab'} onClick={() => { setActiveCategory(name); setShowFavorites(false) }}><Icon size={15} /> {name} <span>{count}</span></button>
             ))}
           </div>
 
-          <div className="advanced-filters">
-            <label className="price-filter">
-              <span>Цена до: <strong>{maxPrice.toLocaleString('ru-RU')} сом / день</strong></span>
-              <input type="range" min="500" max="10000" step="500" value={maxPrice} onChange={e => setMaxPrice(Number(e.target.value))} />
-            </label>
-            <label className="sort-filter">
-              <span>Сортировка</span>
-              <select value={sortOrder} onChange={e => setSortOrder(e.target.value)}>
-                <option value="default">По умолчанию</option>
-                <option value="cheap">Сначала дешевле</option>
-                <option value="expensive">Сначала дороже</option>
+          <div className="catalog-meta">
+            <div><strong>{showFavorites ? 'Избранное' : activeCategory === 'Все' ? 'Все позиции' : activeCategory}</strong><span>{visibleProducts.length} позиций в подборке</span></div>
+            <div className="catalog-sort">
+              <label>Бюджет до</label>
+              <select value={maxPrice} onChange={e => setMaxPrice(Number(e.target.value))}>
+                <option value={10000}>Без ограничений</option><option value={1500}>1 500 сом / день</option><option value={2500}>2 500 сом / день</option><option value={5000}>5 000 сом / день</option>
               </select>
-            </label>
-            <span className="results-count">Найдено: {visibleProducts.length}</span>
+              <label>Сортировка</label>
+              <select value={sortOrder} onChange={e => setSortOrder(e.target.value)}>
+                <option value="default">По умолчанию</option><option value="cheap">Сначала дешевле</option><option value="expensive">Сначала дороже</option>
+              </select>
+            </div>
           </div>
 
-          <div className="product-grid">
+          <div className="equipment-grid">
             {visibleProducts.map(product => (
-              <article
-                className="product-card"
-                key={product.id}
-                onClick={() => navigate(`/product/${product.id}`)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') navigate(`/product/${product.id}`)
-                }}
-                role="link"
-                tabIndex={0}
-              >
-                <div className="product-image">
+              <article className="equipment-card" key={product.id} onClick={() => navigate(`/product/${product.id}`)} role="link" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') navigate(`/product/${product.id}`) }}>
+                <div className="equipment-photo">
                   <img src={product.image} alt={product.name} loading="lazy" />
-                  <span className="product-tag">{product.tag}</span>
-                  <button className={`favorite-button ${favorites.includes(product.id) ? 'is-favorite' : ''}`} onClick={e => { e.stopPropagation(); toggleFavorite(product.id) }} aria-label="Добавить в избранное">
-                    <Heart size={17} fill={favorites.includes(product.id) ? 'currentColor' : 'none'} />
-                  </button>
-                  <span className="product-index">№ 0{product.id}</span>
+                  <span className="equipment-tag">{product.tag}</span>
+                  <button className={favorites.includes(product.id) ? 'save-equipment saved' : 'save-equipment'} onClick={e => { e.stopPropagation(); toggleFavorite(product.id) }} aria-label="В избранное"><Heart size={17} fill={favorites.includes(product.id) ? 'currentColor' : 'none'} /></button>
+                  <span className="equipment-number">GEAR / 0{product.id}</span>
                 </div>
-                <div className="product-info">
-                  <div className="product-category">{product.category}</div>
+                <div className="equipment-details">
+                  <div className="equipment-category">{product.category}<span className="available-dot" /> <span className="availability-text">{product.status}</span></div>
                   <h3>{product.name}</h3>
-                  <div className="product-bottom">
-                    <div className="product-price"><strong>{product.price.toLocaleString('ru-RU')} сом</strong><span> / день</span></div>
-                    <button className={`add-button ${cart.includes(product.id) ? 'added' : ''}`} onClick={e => { e.stopPropagation(); addToCart(product.id) }}>
-                      {cart.includes(product.id) ? <><Check size={16} /> Добавлено</> : <><Plus size={16} /> В корзину</>}
-                    </button>
+                  <p className="equipment-spec">{product.spec}</p>
+                  <div className="equipment-card-bottom">
+                    <div><strong>{product.price.toLocaleString('ru-RU')} сом</strong><small> / день</small></div>
+                    <button className={cart.includes(product.id) ? 'add-equipment added' : 'add-equipment'} onClick={e => { e.stopPropagation(); addToCart(product.id) }}>{cart.includes(product.id) ? <><Check size={15} /> В заявке</> : <><Plus size={15} /> Добавить</>}</button>
                   </div>
                 </div>
               </article>
             ))}
           </div>
-          {visibleProducts.length === 0 && <div className="empty-state">Ничего не найдено. Попробуй изменить поиск или категорию.</div>}
+          {visibleProducts.length === 0 && <div className="no-results">Ничего не найдено. Измени запрос или параметры фильтрации.</div>}
+          <div className="catalog-footnote"><ShieldCheck size={15} /> Наличие и стоимость уточняются при подтверждении заявки.</div>
         </section>
 
-        <section className="sets-section section" id="sets">
-          <div className="sets-visual">
-            <img src="https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=1200&q=85" alt="Съёмочная площадка" loading="lazy" />
-            <span className="sets-image-label">BUILT FOR YOUR STORY</span>
+        <section className="workflow-section" id="how-it-works">
+          <div className="workflow-intro">
+            <div className="section-kicker">SIMPLE RENTAL FLOW / 02</div>
+            <h2>От идеи до съёмки.<br /><em>Без лишних шагов.</em></h2>
+            <p>Понятный процесс аренды помогает сосредоточиться на главном — твоём проекте.</p>
           </div>
-          <div className="sets-copy">
-            <div className="eyebrow">CURATED FOR CREATORS</div>
-            <h2>Не просто техника.<br /><span>Готовое решение.</span></h2>
-            <p>Собирай комплекты для короткометражного кино, рекламы, интервью и контента. Всё необходимое — в одном заказе.</p>
-            <a className="button button-light" href="#catalog">Собрать комплект <ArrowUpRight size={17} /></a>
+          <div className="workflow-steps">
+            <div className="workflow-step"><span>01</span><div className="workflow-step-icon"><Search size={19} /></div><h3>Выбери технику</h3><p>Найди нужное оборудование в каталоге и собери комплект.</p></div>
+            <div className="workflow-step"><span>02</span><div className="workflow-step-icon"><CalendarDays size={19} /></div><h3>Оставь заявку</h3><p>Укажи даты и отправь список оборудования на подтверждение.</p></div>
+            <div className="workflow-step"><span>03</span><div className="workflow-step-icon"><ShieldCheck size={19} /></div><h3>Получи комплект</h3><p>Проверь состояние техники и зафиксируй комплект при выдаче.</p></div>
           </div>
         </section>
 
-        <section className="owners-section section" id="owners">
-          <div className="owners-icon"><Package size={25} /></div>
-          <div>
-            <div className="eyebrow">FOR EQUIPMENT OWNERS</div>
-            <h2>Твоя техника может<br />работать на тебя.</h2>
-            <p>Размещай оборудование, получай заявки и находи клиентов для аренды.</p>
-          </div>
-          <a href="mailto:hello@rental.kg" className="button button-dark">Стать партнёром <ArrowUpRight size={17} /></a>
+        <section className="owners-panel" id="owners">
+          <div className="owners-panel-icon"><BriefcaseBusiness size={22} /></div>
+          <div className="owners-panel-copy"><div className="section-kicker">FOR EQUIPMENT OWNERS</div><h2>Оборудование должно работать.</h2><p>Размещай свою технику, управляй заявками и развивай прокат вместе с RENTAL KG.</p></div>
+          <button className="owner-action" onClick={() => navigate('/owner')}>Кабинет партнёра <ArrowUpRight size={17} /></button>
         </section>
       </main>
 
-      <footer className="footer">
-        <a className="brand footer-brand" href="#"><span className="brand-symbol">R</span><span className="brand-name">RENTAL<span>KG</span></span></a>
-        <p>Платформа аренды кинооборудования в Кыргызстане.</p>
-        <span>© 2026 RENTAL KG. Сделано для создателей.</span>
+      <footer className="platform-footer">
+        <a className="platform-brand footer-brand" href="#"><span className="brand-mark">R</span><span>RENTAL<span className="brand-muted">KG</span><small>EQUIPMENT PLATFORM</small></span></a>
+        <p>Профессиональная аренда кинооборудования в Кыргызстане.</p>
+        <span>© 2026 RENTAL KG · BUILT FOR CREATORS</span>
       </footer>
 
-      {showCart && (
-        <div className="modal-backdrop" onClick={() => setShowCart(false)}>
-          <div className="cart-modal" onClick={e => e.stopPropagation()}>
-            <div className="modal-heading">
-              <div><div className="eyebrow">YOUR SELECTION</div><h2>Корзина <span>({cart.length})</span></h2></div>
-              <button className="icon-button" onClick={() => setShowCart(false)}><X /></button>
-            </div>
-            {cart.length === 0 ? <div className="empty-cart"><ShoppingBag size={30} /><p>Пока здесь пусто</p><span>Добавь оборудование из каталога</span></div> :
-              <div className="cart-items">
-                {products.filter(p => cart.includes(p.id)).map(p => (
-                  <div className="cart-item" key={p.id}>
-                    <img src={p.image} alt={p.name} />
-                    <div><strong>{p.name}</strong><span>{p.price.toLocaleString('ru-RU')} сом / день</span></div>
-                    <button onClick={() => setCart(cart.filter(id => id !== p.id))}><X size={16} /></button>
-                  </div>
-                ))}
-                <div className="cart-total"><span>Итого за день</span><strong>{products.filter(p => cart.includes(p.id)).reduce((sum, p) => sum + p.price, 0).toLocaleString('ru-RU')} сом</strong></div>
-                <a className="button button-dark checkout-button" href="mailto:hello@rental.kg?subject=Заявка%20на%20аренду">Оставить заявку <ArrowUpRight size={17} /></a>
-              </div>
-            }
-          </div>
-        </div>
-      )}
+      {showLogin && <AuthModal onClose={() => setShowLogin(false)} />}
+
+      {showCart && <div className="overlay cart-overlay" onClick={() => setShowCart(false)}><aside className="request-drawer" onClick={e => e.stopPropagation()}>
+        <div className="drawer-heading"><div><div className="section-kicker">YOUR RENTAL REQUEST</div><h2>Моя заявка <span>({cart.length})</span></h2></div><button className="modal-close" onClick={() => setShowCart(false)}><X /></button></div>
+        {cart.length === 0 ? <div className="drawer-empty"><ShoppingBag size={30} /><strong>Список пока пуст</strong><p>Добавь оборудование из каталога, чтобы собрать заявку.</p><button className="primary-action" onClick={() => { setShowCart(false); scrollToCatalog() }}>Открыть каталог <ArrowRight size={16} /></button></div> :
+          <><div className="request-items">{products.filter(p => cart.includes(p.id)).map(p => <div className="request-item" key={p.id}><img src={p.image} alt={p.name} /><div><strong>{p.name}</strong><small>{p.price.toLocaleString('ru-RU')} сом / день</small></div><button onClick={() => setCart(current => current.filter(id => id !== p.id))}><X size={16} /></button></div>)}</div>
+          <div className="request-summary"><span>Ориентировочно за день</span><strong>{cartTotal.toLocaleString('ru-RU')} сом</strong></div>
+          <a className="primary-action request-submit" href={`mailto:hello@rental.kg?subject=${encodeURIComponent('Заявка на аренду RENTAL KG')}&body=${encodeURIComponent('Здравствуйте! Хочу уточнить наличие оборудования.\\n\\n' + products.filter(p => cart.includes(p.id)).map(p => `${p.name} — ${p.price} сом/день`).join('\\n') + (rentalDate ? `\\nДата аренды: ${rentalDate}` : ''))}`}>Отправить заявку <ArrowUpRight size={17} /></a></>}
+      </aside></div>}
     </div>
   )
 }

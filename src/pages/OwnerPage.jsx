@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import {
   Camera, Plus, Package, ClipboardList, CalendarDays,
-  Wallet, Settings, Trash2, CheckCircle2, Clock3
+  Wallet, Settings, LogOut, Trash2, CheckCircle2, Clock3
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import './AccountPages.css'
 
 const initialEquipment = [
@@ -13,6 +13,15 @@ const initialEquipment = [
 ]
 
 export default function OwnerPage() {
+  const navigate = useNavigate()
+
+  function handleLogout() {
+    localStorage.removeItem('access')
+    localStorage.removeItem('refresh')
+    localStorage.removeItem('user')
+    navigate('/')
+  }
+
   const [activeTab, setActiveTab] = useState('Обзор')
   const [equipment, setEquipment] = useState(initialEquipment)
   const [showForm, setShowForm] = useState(false)
@@ -69,7 +78,7 @@ export default function OwnerPage() {
                 <Icon size={18}/>{name}
               </button>
             ))}
-            <div className="dashboard-sidebar-bottom"><Link to="/">На главную</Link></div>
+            <div className="dashboard-sidebar-bottom"><button type="button" onClick={handleLogout}><LogOut size={17} /> Выйти из аккаунта</button></div>
           </aside>
 
           <section className="dashboard-content">

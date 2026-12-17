@@ -4,7 +4,7 @@ import {
   Settings, LogOut, ArrowUpRight, Clock3,
   CheckCircle2, XCircle
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import './AccountPages.css'
 
 const requests = [
@@ -14,6 +14,15 @@ const requests = [
 ]
 
 export default function AccountPage() {
+  const navigate = useNavigate()
+
+  function handleLogout() {
+    localStorage.removeItem('access')
+    localStorage.removeItem('refresh')
+    localStorage.removeItem('user')
+    navigate('/')
+  }
+
   const [activeTab, setActiveTab] = useState('Обзор')
 
   const menu = [
@@ -54,7 +63,7 @@ export default function AccountPage() {
               </button>
             ))}
             <div className="dashboard-sidebar-bottom">
-              <Link to="/"><LogOut size={17} /> На главную</Link>
+              <button type="button" onClick={handleLogout}><LogOut size={17} /> Выйти из аккаунта</button>
             </div>
           </aside>
 
