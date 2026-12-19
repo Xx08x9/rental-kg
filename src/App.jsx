@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
+import { getEquipment } from './api'
 import { useNavigate } from 'react-router-dom'
 import {
   Search, CalendarDays, ArrowUpRight, ArrowRight, Heart, ShoppingBag,
@@ -19,19 +20,20 @@ const categories = [
   { name: 'Мониторы', icon: Monitor, count: 6 },
 ]
 
-const products = [
-  { id: 1, name: 'Sony FX3 Cinema Line', category: 'Камеры', price: 4500, tag: 'Популярное', image: '/images/products/sony-fx3-1.png', status: 'Доступна сегодня', spec: 'Full Frame · 4K 120fps' },
-  { id: 2, name: 'Sony FE 24–70mm f/2.8 GM', category: 'Объективы', price: 1800, tag: 'Выбор операторов', image: '/images/products/lens24-70.jpg', status: 'Доступен сегодня', spec: 'E-mount · G Master' },
-  { id: 3, name: 'Blackmagic Cinema Camera 6K', category: 'Камеры', price: 3500, tag: 'Новинка', image: '/images/products/bmckk6k.jpg', status: 'Доступна завтра', spec: '6K · Full Frame' },
-  { id: 4, name: 'Aputure LS 600X Pro', category: 'Свет', price: 2200, tag: 'Для съёмок', image: '/images/products/apature1.jpg', status: 'Доступен сегодня', spec: 'Bi-Color · 600W' },
-  { id: 5, name: 'DJI RS 4 Mini', category: 'Стабилизаторы', price: 1600, tag: 'Популярное', image: '/images/products/stabdji.png', status: 'Доступен сегодня', spec: '3-axis · стабилизация' },
-  { id: 6, name: 'Zoom H5 Studio', category: 'Звук', price: 900, tag: 'Компактный', image: '/images/products/recorder1.jpg', status: 'Доступен сегодня', spec: '4 дорожки · XLR' },
-  { id: 7, name: 'Portkeys HD7T 7″', category: 'Мониторы', price: 700, tag: 'Для оператора', image: '/images/products/monic1.png', status: 'Доступен завтра', spec: '7″ · 1000 nit' },
-  { id: 8, name: 'Viltrox AF 35mm F1.2 LAB', category: 'Объективы', price: 1400, tag: 'Выбор операторов', image: '/images/products/viltrox1.jpeg', status: 'Доступен сегодня', spec: 'Sony E · Full Frame' },
-]
-
 function App() {
   const navigate = useNavigate()
+
+  const [products, setProducts] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+
+  useEffect(() => {
+    getEquipment()
+      .then(data => setProducts(data))
+      .catch(error => setLoadError(error.message || 'Не удалось загрузить оборудование'))
+      .finally(() => setLoading(false))
+  }, [])
+
   const [activeCategory, setActiveCategory] = useState('Все')
   const [search, setSearch] = useState('')
   const [favorites, setFavorites] = useState([])
@@ -53,7 +55,7 @@ function App() {
     if (sortOrder === 'cheap') return a.price - b.price
     if (sortOrder === 'expensive') return b.price - a.price
     return 0
-  }), [activeCategory, search, showFavorites, favorites, maxPrice, sortOrder])
+  }), [products, activeCategory, search, showFavorites, favorites, maxPrice, sortOrder])
 
   const scrollToCatalog = () => {
     document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })
@@ -97,7 +99,31 @@ function App() {
           <button className="header-icon cart-trigger" onClick={() => setShowCart(true)} aria-label="Заявка">
             <ShoppingBag size={17} />{cart.length > 0 && <span className="tiny-count">{cart.length}</span>}
           </button>
-          <button className="header-login" onClick={() => setShowLogin(true)}>Войти <UserRound size={15} /></button>
+          <button
+            className="header-login"
+            onClick={() => {
+              const access = localStorage.getItem('access')
+              const savedUser = localStorage.getItem('user')
+
+              if (access && savedUser) {
+                try {
+                  const user = JSON.parse(savedUser)
+
+                  if (user.role === 'employee' || user.role === 'admin') {
+                    navigate('/owner')
+                  } else {
+                    navigate('/account')
+                  }
+                } catch {
+                  setShowLogin(true)
+                }
+              } else {
+                setShowLogin(true)
+              }
+            }}
+          >
+            {localStorage.getItem('access') ? 'Мой кабинет' : 'Войти'} <UserRound size={15} />
+          </button>
           <button className="mobile-menu-button" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Меню">{mobileMenu ? <X /> : <Menu />}</button>
         </div>
       </header>
@@ -171,11 +197,16 @@ function App() {
             </div>
           </div>
 
+          {loading && <div className="no-results">Загружаем оборудование...</div>}
+          {loadError && <div className="no-results">{loadError}. Проверь, запущен ли сервер.</div>}
+
           <div className="equipment-grid">
             {visibleProducts.map(product => (
               <article className="equipment-card" key={product.id} onClick={() => navigate(`/product/${product.id}`)} role="link" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') navigate(`/product/${product.id}`) }}>
                 <div className="equipment-photo">
-                  <img src={product.image} alt={product.name} loading="lazy" />
+                  {product.image
+                    ? <img src={product.image} alt={product.name} loading="lazy" />
+                    : <div className="equipment-photo-placeholder">ФОТО НЕ ДОБАВЛЕНО</div>}
                   <span className="equipment-tag">{product.tag}</span>
                   <button className={favorites.includes(product.id) ? 'save-equipment saved' : 'save-equipment'} onClick={e => { e.stopPropagation(); toggleFavorite(product.id) }} aria-label="В избранное"><Heart size={17} fill={favorites.includes(product.id) ? 'currentColor' : 'none'} /></button>
                   <span className="equipment-number">GEAR / 0{product.id}</span>
@@ -192,7 +223,8 @@ function App() {
               </article>
             ))}
           </div>
-          {visibleProducts.length === 0 && <div className="no-results">Ничего не найдено. Измени запрос или параметры фильтрации.</div>}
+
+          {!loading && !loadError && visibleProducts.length === 0 && <div className="no-results">Ничего не найдено. Измени запрос или параметры фильтрации.</div>}
           <div className="catalog-footnote"><ShieldCheck size={15} /> Наличие и стоимость уточняются при подтверждении заявки.</div>
         </section>
 
@@ -227,7 +259,7 @@ function App() {
       {showCart && <div className="overlay cart-overlay" onClick={() => setShowCart(false)}><aside className="request-drawer" onClick={e => e.stopPropagation()}>
         <div className="drawer-heading"><div><div className="section-kicker">YOUR RENTAL REQUEST</div><h2>Моя заявка <span>({cart.length})</span></h2></div><button className="modal-close" onClick={() => setShowCart(false)}><X /></button></div>
         {cart.length === 0 ? <div className="drawer-empty"><ShoppingBag size={30} /><strong>Список пока пуст</strong><p>Добавь оборудование из каталога, чтобы собрать заявку.</p><button className="primary-action" onClick={() => { setShowCart(false); scrollToCatalog() }}>Открыть каталог <ArrowRight size={16} /></button></div> :
-          <><div className="request-items">{products.filter(p => cart.includes(p.id)).map(p => <div className="request-item" key={p.id}><img src={p.image} alt={p.name} /><div><strong>{p.name}</strong><small>{p.price.toLocaleString('ru-RU')} сом / день</small></div><button onClick={() => setCart(current => current.filter(id => id !== p.id))}><X size={16} /></button></div>)}</div>
+          <><div className="request-items">{products.filter(p => cart.includes(p.id)).map(p => <div className="request-item" key={p.id}>{p.image ? <img src={p.image} alt={p.name} /> : <div className="request-image-placeholder" />}<div><strong>{p.name}</strong><small>{p.price.toLocaleString('ru-RU')} сом / день</small></div><button onClick={() => setCart(current => current.filter(id => id !== p.id))}><X size={16} /></button></div>)}</div>
           <div className="request-summary"><span>Ориентировочно за день</span><strong>{cartTotal.toLocaleString('ru-RU')} сом</strong></div>
           <a className="primary-action request-submit" href={`mailto:hello@rental.kg?subject=${encodeURIComponent('Заявка на аренду RENTAL KG')}&body=${encodeURIComponent('Здравствуйте! Хочу уточнить наличие оборудования.\\n\\n' + products.filter(p => cart.includes(p.id)).map(p => `${p.name} — ${p.price} сом/день`).join('\\n') + (rentalDate ? `\\nДата аренды: ${rentalDate}` : ''))}`}>Отправить заявку <ArrowUpRight size={17} /></a></>}
       </aside></div>}
@@ -236,3 +268,4 @@ function App() {
 }
 
 export default App
+

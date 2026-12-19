@@ -37,3 +37,6 @@ venv/
 # Backups and local database copies
 *.backup
 *.sqlite3
+
+# Uploaded equipment photos
+/backend/server/media/

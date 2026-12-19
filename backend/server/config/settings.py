@@ -56,6 +56,8 @@ INSTALLED_APPS = [
 'rest_framework',
 'corsheaders',
 'users',
+    'equipment',
+
 ]
 
 MIDDLEWARE = [
@@ -165,3 +167,7 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
+
+# Загрузка фотографий оборудования
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
