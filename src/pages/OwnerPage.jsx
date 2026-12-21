@@ -1,9 +1,8 @@
-
 import { useEffect, useState } from 'react'
 import {
   Camera, Plus, Package, ClipboardList, CalendarDays,
   Wallet, Settings, LogOut, Trash2, CheckCircle2, Clock3,
-  X, UploadCloud, Image as ImageIcon
+  X, Image as ImageIcon, Pencil, Phone, User, Truck
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import './AccountPages.css'
@@ -30,11 +29,36 @@ function getErrorMessage(data) {
 
   if (data && typeof data === 'object') {
     return Object.entries(data)
-      .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : value}`)
+      .map(([key, value]) => {
+        const message = Array.isArray(value) ? value.join(', ') : value
+        return `${key}: ${message}`
+      })
       .join('\n')
   }
 
   return 'Произошла ошибка. Попробуй ещё раз.'
+}
+
+function formatDate(date) {
+  if (!date) return '—'
+
+  return new Date(`${date}T00:00:00`).toLocaleDateString('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
+function formatBookingStatus(status) {
+  const statuses = {
+    pending: 'Ожидает подтверждения',
+    approved: 'Подтверждена',
+    rejected: 'Отклонена',
+    cancelled: 'Отменена',
+    completed: 'Завершена',
+  }
+
+  return statuses[status] || status
 }
 
 export default function OwnerPage() {
@@ -42,11 +66,16 @@ export default function OwnerPage() {
 
   const [activeTab, setActiveTab] = useState('Обзор')
   const [equipment, setEquipment] = useState([])
+  const [bookings, setBookings] = useState([])
   const [loading, setLoading] = useState(true)
+  const [bookingsLoading, setBookingsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [bookingError, setBookingError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [processingBooking, setProcessingBooking] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [selectedImage, setSelectedImage] = useState(null)
+  const [editingEquipment, setEditingEquipment] = useState(null)
 
   const menu = [
     { name: 'Обзор', icon: Package },
@@ -88,7 +117,7 @@ export default function OwnerPage() {
         throw new Error(getErrorMessage(data))
       }
 
-      setEquipment(data)
+      setEquipment(Array.isArray(data) ? data : data.results || [])
     } catch (err) {
       setError(err.message || 'Не удалось загрузить оборудование.')
     } finally {
@@ -96,9 +125,86 @@ export default function OwnerPage() {
     }
   }
 
+  async function loadBookings() {
+    const token = localStorage.getItem('access')
+
+    if (!token) {
+      setBookingError('Необходимо войти в аккаунт.')
+      return
+    }
+
+    setBookingsLoading(true)
+    setBookingError('')
+
+    try {
+      const response = await fetch(`${API_URL}/api/bookings/`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(getErrorMessage(data))
+      }
+
+      setBookings(Array.isArray(data) ? data : data.results || [])
+    } catch (err) {
+      setBookingError(err.message || 'Не удалось загрузить заявки.')
+    } finally {
+      setBookingsLoading(false)
+    }
+  }
+
   useEffect(() => {
     loadEquipment()
   }, [])
+
+  useEffect(() => {
+    if (activeTab === 'Заявки') {
+      loadBookings()
+    }
+  }, [activeTab])
+
+  async function updateBookingStatus(id, newStatus) {
+    const token = localStorage.getItem('access')
+
+    if (!token) {
+      setBookingError('Необходимо войти в аккаунт.')
+      return
+    }
+
+    setProcessingBooking(id)
+    setBookingError('')
+
+    try {
+      const response = await fetch(`${API_URL}/api/bookings/${id}/`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          status: newStatus,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(getErrorMessage(data))
+      }
+
+      setBookings(current =>
+        current.map(item => item.id === id ? data : item)
+      )
+    } catch (err) {
+      setBookingError(err.message || 'Не удалось изменить статус заявки.')
+    } finally {
+      setProcessingBooking(null)
+    }
+  }
 
   async function addEquipment(event) {
     event.preventDefault()
@@ -109,14 +215,20 @@ export default function OwnerPage() {
       return
     }
 
-    const form = new FormData(event.currentTarget)
+    const formElement = event.currentTarget
+    const form = new FormData(formElement)
+    const isEditing = Boolean(editingEquipment)
 
     setSaving(true)
     setError('')
 
     try {
-      const response = await fetch(`${API_URL}/api/equipment/`, {
-        method: 'POST',
+      const url = isEditing
+        ? `${API_URL}/api/equipment/${editingEquipment.id}/`
+        : `${API_URL}/api/equipment/`
+
+      const response = await fetch(url, {
+        method: isEditing ? 'PATCH' : 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -129,16 +241,33 @@ export default function OwnerPage() {
         throw new Error(getErrorMessage(data))
       }
 
-      setEquipment(current => [data, ...current])
+      if (isEditing) {
+        setEquipment(current =>
+          current.map(item => item.id === data.id ? data : item)
+        )
+      } else {
+        setEquipment(current => [data, ...current])
+      }
+
+      formElement.reset()
       setShowForm(false)
       setSelectedImage(null)
-      event.currentTarget.reset()
+      setEditingEquipment(null)
       setActiveTab('Моя техника')
+      setError('')
     } catch (err) {
-      setError(err.message || 'Не удалось добавить оборудование.')
+      setError(err.message || 'Не удалось сохранить оборудование.')
     } finally {
       setSaving(false)
     }
+  }
+
+  function editEquipment(item) {
+    setEditingEquipment(item)
+    setSelectedImage(null)
+    setShowForm(true)
+    setActiveTab('Моя техника')
+    setError('')
   }
 
   async function deleteEquipment(id) {
@@ -175,6 +304,7 @@ export default function OwnerPage() {
 
   const publishedCount = equipment.filter(item => item.status === 'published').length
   const draftCount = equipment.filter(item => item.status === 'draft').length
+  const pendingBookings = bookings.filter(item => item.status === 'pending').length
 
   return (
     <main className="dashboard-page">
@@ -213,6 +343,9 @@ export default function OwnerPage() {
               >
                 <Icon size={18} />
                 {name}
+                {name === 'Заявки' && pendingBookings > 0 && (
+                  <span className="owner-booking-count">{pendingBookings}</span>
+                )}
               </button>
             ))}
 
@@ -279,6 +412,7 @@ export default function OwnerPage() {
                   : <EquipmentList
                       equipment={equipment.slice(0, 3)}
                       onDelete={deleteEquipment}
+                      onEdit={editEquipment}
                       formatStatus={formatStatus}
                     />
                 }
@@ -298,6 +432,7 @@ export default function OwnerPage() {
                     onClick={() => {
                       setShowForm(!showForm)
                       setSelectedImage(null)
+                      setEditingEquipment(null)
                     }}
                   >
                     {showForm ? <X size={16} /> : <Plus size={16} />}
@@ -307,7 +442,7 @@ export default function OwnerPage() {
 
                 {showForm && (
                   <form className="equipment-form" onSubmit={addEquipment}>
-                    <h3>Новое объявление</h3>
+                    <h3>{editingEquipment ? 'Редактировать объявление' : 'Новое объявление'}</h3>
 
                     <label>
                       Название оборудования
@@ -316,12 +451,13 @@ export default function OwnerPage() {
                         placeholder="Например, Sony FX3"
                         required
                         maxLength={200}
+                        defaultValue={editingEquipment?.name || ''}
                       />
                     </label>
 
                     <label>
                       Категория
-                      <select name="category" required defaultValue="cameras">
+                      <select name="category" required defaultValue={editingEquipment?.category || 'cameras'}>
                         {categories.map(category => (
                           <option key={category.value} value={category.value}>
                             {category.label}
@@ -336,6 +472,7 @@ export default function OwnerPage() {
                         name="description"
                         placeholder="Расскажи об оборудовании..."
                         rows="4"
+                        defaultValue={editingEquipment?.description || ''}
                       />
                     </label>
 
@@ -346,6 +483,7 @@ export default function OwnerPage() {
                         type="number"
                         min="1"
                         placeholder="4500"
+                        defaultValue={editingEquipment?.price_per_day || ''}
                         required
                       />
                     </label>
@@ -369,7 +507,7 @@ export default function OwnerPage() {
 
                     <label>
                       Статус объявления
-                      <select name="status" defaultValue="published">
+                      <select name="status" defaultValue={editingEquipment?.status || 'published'}>
                         <option value="published">Опубликовать</option>
                         <option value="draft">Сохранить как черновик</option>
                       </select>
@@ -382,6 +520,7 @@ export default function OwnerPage() {
                         onClick={() => {
                           setShowForm(false)
                           setSelectedImage(null)
+                          setEditingEquipment(null)
                         }}
                         disabled={saving}
                       >
@@ -394,7 +533,7 @@ export default function OwnerPage() {
                         disabled={saving}
                       >
                         <Plus size={16} />
-                        {saving ? 'Сохраняем...' : 'Сохранить оборудование'}
+                        {saving ? 'Сохраняем...' : editingEquipment ? 'Сохранить изменения' : 'Сохранить оборудование'}
                       </button>
                     </div>
                   </form>
@@ -405,6 +544,7 @@ export default function OwnerPage() {
                   : <EquipmentList
                       equipment={equipment}
                       onDelete={deleteEquipment}
+                      onEdit={editEquipment}
                       formatStatus={formatStatus}
                     />
                 }
@@ -412,11 +552,147 @@ export default function OwnerPage() {
             )}
 
             {activeTab === 'Заявки' && (
-              <div className="dashboard-panel">
-                <h2>Заявки на аренду</h2>
-                <p className="demo-note">
-                  Система заявок пока находится в разработке.
-                </p>
+              <div className="owner-bookings">
+                <div className="dashboard-section-heading">
+                  <div>
+                    <h2>Заявки на аренду</h2>
+                    <p>Запросы клиентов на бронирование техники</p>
+                  </div>
+
+                  <button
+                    className="dashboard-secondary"
+                    onClick={loadBookings}
+                    disabled={bookingsLoading}
+                  >
+                    {bookingsLoading ? 'Обновляем...' : 'Обновить'}
+                  </button>
+                </div>
+
+                {bookingError && (
+                  <div className="dashboard-panel" style={{ color: '#c04444', whiteSpace: 'pre-wrap' }}>
+                    {bookingError}
+                  </div>
+                )}
+
+                {bookingsLoading ? (
+                  <p className="demo-note">Загружаем заявки...</p>
+                ) : bookings.length === 0 ? (
+                  <div className="dashboard-empty">
+                    <ClipboardList size={32} />
+                    <h2>Пока нет заявок</h2>
+                    <p>Когда клиент отправит заявку на аренду, она появится здесь.</p>
+                  </div>
+                ) : (
+                  <div className="owner-bookings-list">
+                    {bookings.map(booking => (
+                      <article className="owner-booking-card" key={booking.id}>
+                        <div className="owner-booking-top">
+                          <div>
+                            <span className="owner-booking-number">
+                              ЗАЯВКА №{booking.id}
+                            </span>
+                            <h3>{booking.equipment_name || `Оборудование №${booking.equipment}`}</h3>
+                          </div>
+
+                          <span className={`request-status ${
+                            booking.status === 'approved'
+                              ? 'confirmed'
+                              : booking.status === 'pending'
+                                ? 'pending'
+                                : 'rejected'
+                          }`}>
+                            {formatBookingStatus(booking.status)}
+                          </span>
+                        </div>
+
+                        <div className="owner-booking-info">
+                          <div>
+                            <User size={17} />
+                            <span>{booking.full_name}</span>
+                          </div>
+
+                          <div>
+                            <Phone size={17} />
+                            <a href={`tel:${booking.phone}`}>{booking.phone}</a>
+                          </div>
+
+                          <div>
+                            <CalendarDays size={17} />
+                            <span>
+                              {formatDate(booking.start_date)} — {formatDate(booking.end_date)}
+                            </span>
+                          </div>
+
+                          <div>
+                            <Clock3 size={17} />
+                            <span>{booking.rental_days} суток</span>
+                          </div>
+
+                          <div>
+                            <Wallet size={17} />
+                            <span>
+                              {Number(booking.price_per_day).toLocaleString('ru-RU')} сом / сутки
+                            </span>
+                          </div>
+
+                          <div>
+                            <Truck size={17} />
+                            <span>
+                              {booking.delivery_method === 'delivery'
+                                ? 'Доставка'
+                                : 'Самовывоз'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {booking.purpose && (
+                          <div className="owner-booking-purpose">
+                            <strong>Цель аренды</strong>
+                            <p>{booking.purpose}</p>
+                          </div>
+                        )}
+
+                        <div className="owner-booking-bottom">
+                          <div>
+                            <span>Итого к оплате</span>
+                            <strong>
+                              {Number(booking.total_price).toLocaleString('ru-RU')} сом
+                            </strong>
+                            <small>
+                              {booking.terms_accepted
+                                ? 'Условия аренды приняты'
+                                : 'Условия не подтверждены'}
+                            </small>
+                          </div>
+
+                          {booking.status === 'pending' && (
+                            <div className="owner-booking-actions">
+                              <button
+                                type="button"
+                                className="owner-booking-approve"
+                                onClick={() => updateBookingStatus(booking.id, 'approved')}
+                                disabled={processingBooking === booking.id}
+                              >
+                                <CheckCircle2 size={16} />
+                                {processingBooking === booking.id ? 'Обработка...' : 'Подтвердить'}
+                              </button>
+
+                              <button
+                                type="button"
+                                className="owner-booking-reject"
+                                onClick={() => updateBookingStatus(booking.id, 'rejected')}
+                                disabled={processingBooking === booking.id}
+                              >
+                                <X size={16} />
+                                Отклонить
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -449,14 +725,17 @@ export default function OwnerPage() {
   )
 }
 
-function EquipmentList({ equipment, onDelete, formatStatus }) {
+function EquipmentList({ equipment, onDelete, onEdit, formatStatus }) {
   return (
     <div className="owner-equipment-list">
       {equipment.map(item => (
         <article className="owner-equipment-card" key={item.id}>
           <div className="request-icon">
             {item.image
-              ? <img src={item.image.startsWith('http') ? item.image : `${API_URL}${item.image}`} alt={item.name} />
+              ? <img
+                  src={item.image.startsWith('http') ? item.image : `${API_URL}${item.image}`}
+                  alt={item.name}
+                />
               : <Camera />
             }
           </div>
@@ -474,6 +753,17 @@ function EquipmentList({ equipment, onDelete, formatStatus }) {
           </div>
 
           <button
+            type="button"
+            className="dashboard-secondary"
+            onClick={() => onEdit(item)}
+            aria-label="Изменить объявление"
+            style={{ padding: '9px 12px', marginRight: '8px' }}
+          >
+            <Pencil size={16} /> Изменить
+          </button>
+
+          <button
+            type="button"
             className="delete-equipment"
             onClick={() => onDelete(item.id)}
             aria-label="Удалить объявление"

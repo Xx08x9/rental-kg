@@ -705,3 +705,226 @@
     width: 100%;
   }
 }
+
+
+/* ===== OWNER BOOKINGS ===== */
+
+.owner-bookings {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.owner-booking-count {
+  margin-left: auto;
+  min-width: 23px;
+  height: 23px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #c8f169;
+  color: #151515;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.owner-bookings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.owner-booking-card {
+  padding: 23px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 20px;
+  background: rgba(255,255,255,.035);
+  transition: border-color .2s, background .2s;
+}
+
+.owner-booking-card:hover {
+  border-color: rgba(200,241,105,.25);
+  background: rgba(255,255,255,.05);
+}
+
+.owner-booking-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  padding-bottom: 19px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+
+.owner-booking-number {
+  color: #a1a1a1;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.owner-booking-top h3 {
+  margin: 7px 0 0;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.owner-booking-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+  padding: 20px 0;
+}
+
+.owner-booking-info > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: #bcbcbc;
+  font-size: 13px;
+}
+
+.owner-booking-info svg {
+  flex-shrink: 0;
+  color: #c8f169;
+}
+
+.owner-booking-info a {
+  color: #fff;
+  text-decoration: none;
+}
+
+.owner-booking-info a:hover {
+  color: #c8f169;
+}
+
+.owner-booking-purpose {
+  padding: 15px 17px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.045);
+}
+
+.owner-booking-purpose strong {
+  color: #c8f169;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.owner-booking-purpose p {
+  margin: 8px 0 0;
+  color: #dedede;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.owner-booking-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 19px;
+}
+
+.owner-booking-bottom > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.owner-booking-bottom > div:first-child span {
+  color: #999;
+  font-size: 11px;
+}
+
+.owner-booking-bottom > div:first-child strong {
+  color: #c8f169;
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.owner-booking-bottom > div:first-child small {
+  color: #888;
+  font-size: 11px;
+}
+
+.owner-booking-actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.owner-booking-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: opacity .2s, transform .2s;
+}
+
+.owner-booking-actions button:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.owner-booking-actions button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+.owner-booking-approve {
+  color: #151515;
+  background: #c8f169;
+}
+
+.owner-booking-reject {
+  color: #ffaaaa;
+  background: rgba(255,90,90,.10);
+  border: 1px solid rgba(255,90,90,.2) !important;
+}
+
+.request-status.rejected {
+  color: #ff9999;
+  background: rgba(255,80,80,.12);
+}
+
+/* Адаптация заявок для телефона */
+
+@media (max-width: 650px) {
+  .owner-booking-card {
+    padding: 17px;
+  }
+
+  .owner-booking-top {
+    flex-direction: column;
+  }
+
+  .owner-booking-info {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .owner-booking-bottom {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .owner-booking-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .owner-booking-actions button {
+    padding: 0 8px;
+  }
+}

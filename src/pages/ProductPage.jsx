@@ -7,14 +7,20 @@ import {
   ShieldCheck,
   Truck,
   CheckCircle2,
-  CalendarDays,
   X,
   ChevronLeft,
   ChevronRight,
-  ZoomIn
+  ZoomIn,
+  FileText,
+  CalendarDays,
+  Send,
+  LoaderCircle,
+  Camera
 } from 'lucide-react'
 import { getEquipment } from '../api'
 import '../ProductPage.css'
+
+const API_URL = 'http://127.0.0.1:8000'
 
 function getLocalDate() {
   const date = new Date()
@@ -37,12 +43,42 @@ export default function ProductPage() {
   const [activePhoto, setActivePhoto] = useState(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
 
+  const [showBookingForm, setShowBookingForm] = useState(false)
+  const [fullName, setFullName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [purpose, setPurpose] = useState('')
+  const [deliveryMethod, setDeliveryMethod] = useState('pickup')
+  const [termsAccepted, setTermsAccepted] = useState(false)
+
+  const [bookingLoading, setBookingLoading] = useState(false)
+  const [bookingMessage, setBookingMessage] = useState('')
+  const [bookingSuccess, setBookingSuccess] = useState(false)
+
   useEffect(() => {
     getEquipment()
       .then(data => setProducts(data))
       .catch(error => setLoadError(error.message || 'Не удалось загрузить оборудование'))
       .finally(() => setLoading(false))
   }, [])
+
+  // Закрытие модального окна клавишей Escape
+  useEffect(() => {
+    if (!showBookingForm) return
+
+    const handleEscape = (event) => {
+      if (event.key === 'Escape' && !bookingLoading) {
+        setShowBookingForm(false)
+      }
+    }
+
+    document.addEventListener('keydown', handleEscape)
+    document.body.style.overflow = 'hidden'
+
+    return () => {
+      document.removeEventListener('keydown', handleEscape)
+      document.body.style.overflow = ''
+    }
+  }, [showBookingForm, bookingLoading])
 
   const product = products.find(item => item.id === Number(id))
 
@@ -95,6 +131,120 @@ export default function ProductPage() {
     setActivePhoto(current => (current + 1) % photos.length)
   }
 
+  const openBookingForm = () => {
+    setBookingMessage('')
+    setBookingSuccess(false)
+
+    if (!startDate || !endDate) {
+      setBookingMessage('Сначала выбери даты аренды.')
+      return
+    }
+
+    if (endDate <= startDate) {
+      setBookingMessage('Дата возврата должна быть позже даты получения.')
+      return
+    }
+
+    setShowBookingForm(true)
+  }
+
+  const closeBookingForm = () => {
+    if (bookingLoading) return
+    setShowBookingForm(false)
+  }
+
+  const handleBookingSubmit = async (e) => {
+    e.preventDefault()
+
+    setBookingMessage('')
+    setBookingSuccess(false)
+
+    const accessToken = localStorage.getItem('access')
+
+    if (!accessToken) {
+      setBookingMessage('Для отправки заявки сначала войди в аккаунт клиента.')
+      return
+    }
+
+    let user = {}
+
+    try {
+      user = JSON.parse(localStorage.getItem('user') || '{}')
+    } catch {
+      user = {}
+    }
+
+    if (user.role !== 'customer') {
+      setBookingMessage('Создавать заявки могут только клиенты. Войди в клиентский аккаунт.')
+      return
+    }
+
+    if (!termsAccepted) {
+      setBookingMessage('Необходимо принять условия аренды.')
+      return
+    }
+
+    setBookingLoading(true)
+
+    try {
+      const response = await fetch(`${API_URL}/api/bookings/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          equipment: product.id,
+          full_name: fullName.trim(),
+          phone: phone.trim(),
+          purpose: purpose.trim(),
+          delivery_method: deliveryMethod,
+          start_date: startDate,
+          end_date: endDate,
+          terms_accepted: termsAccepted,
+        }),
+      })
+
+      const data = await response.json().catch(() => ({}))
+
+      if (response.status === 401) {
+        throw new Error('Сессия завершилась. Войди в аккаунт повторно.')
+      }
+
+      if (!response.ok) {
+        const errorMessage =
+          data.detail ||
+          data.start_date?.[0] ||
+          data.end_date?.[0] ||
+          data.full_name?.[0] ||
+          data.phone?.[0] ||
+          data.purpose?.[0] ||
+          data.terms_accepted?.[0] ||
+          'Не удалось отправить заявку.'
+
+        throw new Error(errorMessage)
+      }
+
+      setBookingSuccess(true)
+      setBookingMessage(
+        `Заявка №${data.id} отправлена! Ожидай подтверждения владельца.`
+      )
+
+      setFullName('')
+      setPhone('')
+      setPurpose('')
+      setTermsAccepted(false)
+      setShowBookingForm(false)
+
+    } catch (error) {
+      setBookingMessage(
+        error.message || 'Не удалось связаться с сервером.'
+      )
+    } finally {
+      setBookingLoading(false)
+    }
+  }
+
   return (
     <main className="product-page">
       <div className="product-container">
@@ -106,6 +256,7 @@ export default function ProductPage() {
 
         <div className="product-layout">
 
+          {/* ГАЛЕРЕЯ */}
           <section className="product-gallery-section">
             <div className="product-gallery">
               {photos.length > 0 ? (
@@ -166,13 +317,17 @@ export default function ProductPage() {
                     onClick={() => setActivePhoto(index)}
                     aria-label={`Фото ${index + 1}`}
                   >
-                    <img src={photo} alt={`${product.name} — фото ${index + 1}`} />
+                    <img
+                      src={photo}
+                      alt={`${product.name} — фото ${index + 1}`}
+                    />
                   </button>
                 ))}
               </div>
             )}
           </section>
 
+          {/* УВЕЛИЧЕНИЕ ФОТО */}
           {lightboxOpen && photos.length > 0 && (
             <div
               className="product-lightbox"
@@ -220,6 +375,7 @@ export default function ProductPage() {
             </div>
           )}
 
+          {/* ИНФОРМАЦИЯ О ТОВАРЕ */}
           <section className="product-information">
 
             <div className="product-category">
@@ -250,6 +406,8 @@ export default function ProductPage() {
                   min={getLocalDate()}
                   onChange={e => {
                     setStartDate(e.target.value)
+                    setBookingMessage('')
+
                     if (endDate && e.target.value >= endDate) {
                       setEndDate('')
                     }
@@ -263,7 +421,10 @@ export default function ProductPage() {
                   type="date"
                   value={endDate}
                   min={startDate || getLocalDate()}
-                  onChange={e => setEndDate(e.target.value)}
+                  onChange={e => {
+                    setEndDate(e.target.value)
+                    setBookingMessage('')
+                  }}
                   disabled={!startDate}
                 />
               </label>
@@ -290,22 +451,21 @@ export default function ProductPage() {
 
             <button
               className="product-book-button"
-              onClick={() => {
-                if (!startDate || !endDate) {
-                  alert('Сначала выбери даты аренды')
-                  return
-                }
-
-                if (endDate <= startDate) {
-                  alert('Дата возврата должна быть позже даты получения')
-                  return
-                }
-
-                alert('Заявка будет доступна после подключения системы бронирования')
-              }}
+              onClick={openBookingForm}
+              type="button"
             >
+              <CalendarDays size={18} />
               Оставить заявку
             </button>
+
+            {!showBookingForm && bookingMessage && (
+              <div
+                className={`booking-message ${bookingSuccess ? 'success' : 'error'}`}
+                role="status"
+              >
+                {bookingMessage}
+              </div>
+            )}
 
             <button
               className={`product-favorite-button ${favorite ? 'active' : ''}`}
@@ -335,6 +495,7 @@ export default function ProductPage() {
           </section>
         </div>
 
+        {/* ХАРАКТЕРИСТИКИ */}
         <section className="product-specifications">
           <h2>Характеристики</h2>
 
@@ -347,6 +508,183 @@ export default function ProductPage() {
         </section>
 
       </div>
+
+      {/* МОДАЛЬНОЕ ОКНО БРОНИРОВАНИЯ */}
+      {showBookingForm && (
+        <div
+          className="booking-modal-overlay"
+          onMouseDown={e => {
+            if (e.target === e.currentTarget) {
+              closeBookingForm()
+            }
+          }}
+        >
+          <div
+            className="booking-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="booking-modal-title"
+          >
+            <div className="booking-modal-header">
+              <div>
+                <span className="booking-modal-kicker">
+                  RENTAL KG / BOOKING
+                </span>
+                <h2 id="booking-modal-title">Оформление аренды</h2>
+                <p>Заполни данные — заявка поступит владельцу оборудования.</p>
+              </div>
+
+              <button
+                type="button"
+                className="booking-modal-close"
+                onClick={closeBookingForm}
+                disabled={bookingLoading}
+                aria-label="Закрыть форму"
+              >
+                <X size={21} />
+              </button>
+            </div>
+
+            <div className="booking-modal-product">
+              <div className="booking-modal-product-icon">
+                <Camera size={23} />
+              </div>
+
+              <div className="booking-modal-product-name">
+                <span>ВЫБРАННОЕ ОБОРУДОВАНИЕ</span>
+                <strong>{product.name}</strong>
+                <small>{startDate} — {endDate}</small>
+              </div>
+
+              <div className="booking-modal-price">
+                <strong>{totalPrice.toLocaleString('ru-RU')}</strong>
+                <span>сом</span>
+              </div>
+            </div>
+
+            <form onSubmit={handleBookingSubmit} className="booking-modal-form">
+
+              <div className="booking-modal-section-title">
+                <span>01</span>
+                Контактная информация
+              </div>
+
+              <div className="booking-modal-grid">
+                <label>
+                  ФИО
+                  <input
+                    type="text"
+                    value={fullName}
+                    onChange={e => setFullName(e.target.value)}
+                    placeholder="Имя и фамилия"
+                    maxLength={200}
+                    required
+                  />
+                </label>
+
+                <label>
+                  Номер телефона
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={e => setPhone(e.target.value)}
+                    placeholder="+996 700 000 000"
+                    maxLength={30}
+                    required
+                  />
+                </label>
+              </div>
+
+              <div className="booking-modal-section-title">
+                <span>02</span>
+                Детали аренды
+              </div>
+
+              <label>
+                Цель аренды
+                <textarea
+                  value={purpose}
+                  onChange={e => setPurpose(e.target.value)}
+                  placeholder="Например: съёмка короткометражного фильма..."
+                  rows={3}
+                  required
+                />
+              </label>
+
+              <label>
+                Способ получения
+                <select
+                  value={deliveryMethod}
+                  onChange={e => setDeliveryMethod(e.target.value)}
+                >
+                  <option value="pickup">Самовывоз</option>
+                  <option value="delivery">Доставка</option>
+                </select>
+              </label>
+
+              <div className="booking-modal-terms">
+                <div className="booking-modal-terms-heading">
+                  <FileText size={18} />
+                  Условия аренды и ответственность
+                </div>
+
+                <p>
+                  Принимая условия, я подтверждаю, что обязуюсь бережно
+                  обращаться с оборудованием, вернуть его в согласованный
+                  срок и в полученном состоянии. В случае повреждения,
+                  утраты или невозврата оборудования вопрос возмещения
+                  ущерба решается в соответствии с согласованным договором
+                  аренды и документами о состоянии оборудования при передаче.
+                </p>
+
+                <label className="booking-modal-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={termsAccepted}
+                    onChange={e => setTermsAccepted(e.target.checked)}
+                    required
+                  />
+                  <span>
+                    Я прочитал(а) и принимаю условия аренды и ответственность
+                    за оборудование.
+                  </span>
+                </label>
+              </div>
+
+              {bookingMessage && (
+                <div className="booking-message error" role="alert">
+                  {bookingMessage}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="booking-modal-submit"
+                disabled={bookingLoading}
+              >
+                {bookingLoading ? (
+                  <>
+                    <LoaderCircle size={18} />
+                    Отправляем заявку...
+                  </>
+                ) : (
+                  <>
+                    <Send size={18} />
+                    Отправить заявку
+                  </>
+                )}
+              </button>
+
+              <p className="booking-modal-note">
+                Заявка поступит владельцу оборудования. Аренда подтверждается
+                после согласования.
+              </p>
+
+            </form>
+          </div>
+        </div>
+      )}
+
     </main>
   )
 }
